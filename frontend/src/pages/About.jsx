@@ -33,11 +33,7 @@ export default function About() {
       color: "from-yellow-500 to-orange-600",
       bgColor: "bg-yellow-50",
       borderColor: "border-yellow-200",
-<<<<<<< HEAD
       img: '/assets/team/unnati.png',
-=======
-      img: '/assets/team/unnati.jpg',
->>>>>>> 0176f62706c5614379426626cf887ebd5466c3a2
     },
     {
       name: "Nikita Nijave",
@@ -255,7 +251,7 @@ export default function About() {
         </div>
       </div>
 
-      <style>{`
+      <style jsx>{`
         @keyframes fade-in {
           from {
             opacity: 0;

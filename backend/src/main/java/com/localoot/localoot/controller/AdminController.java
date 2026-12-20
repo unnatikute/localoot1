@@ -1,16 +1,34 @@
 package com.localoot.localoot.controller;
 
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import com.localoot.localoot.service.EmailService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import com.localoot.localoot.dto.UserDetailsDTO;
-import com.localoot.localoot.model.*;
-import com.localoot.localoot.repository.*;
+import com.localoot.localoot.model.Offer;
+import com.localoot.localoot.model.Payment;
+import com.localoot.localoot.model.Shop;
+import com.localoot.localoot.model.Subscription;
+import com.localoot.localoot.model.User;
+import com.localoot.localoot.repository.OfferRepository;
+import com.localoot.localoot.repository.PaymentRepository;
+import com.localoot.localoot.repository.ShopRepository;
+import com.localoot.localoot.repository.SubscriptionRepository;
+import com.localoot.localoot.repository.UserRepository;
 
 @RestController
 @RequestMapping("/api/admin")
@@ -19,27 +37,34 @@ public class AdminController {
 
     @Autowired
     private ShopRepository shopRepository;
+
     @Autowired
     private EmailService emailService;
     @Autowired
     private UserRepository userRepository;
+
     @Autowired
     private OfferRepository offerRepository;
+
     @Autowired
     private SubscriptionRepository subscriptionRepository;
+
     @Autowired
     private PaymentRepository paymentRepository;
 
-    // ================= SHOP =================
+    // ============= SHOP ENDPOINTS =============
 
+    /**
+     * Get all registered shops with optional filters
+     */
     @GetMapping("/shops")
     public ResponseEntity<?> getAllShops(
+            @RequestParam(required = false) String status,
             @RequestParam(required = false) String month,
             @RequestParam(required = false) String search) {
 
         List<Shop> shops = shopRepository.findAll();
 
-<<<<<<< HEAD
         // Filter by status if provided
         if (status != null && !status.isEmpty()) {
             shops = shops.stream()
@@ -48,8 +73,6 @@ public class AdminController {
         }
 
         // Filter by month (format: YYYY-MM)
-=======
->>>>>>> 0176f62706c5614379426626cf887ebd5466c3a2
         if (month != null && !month.isEmpty()) {
             shops = shops.stream()
                     .filter(s -> s.getRegistrationDate() != null &&
@@ -57,10 +80,7 @@ public class AdminController {
                     .collect(Collectors.toList());
         }
 
-<<<<<<< HEAD
         // Search by shop name or email
-=======
->>>>>>> 0176f62706c5614379426626cf887ebd5466c3a2
         if (search != null && !search.isEmpty()) {
             String searchLower = search.toLowerCase();
             shops = shops.stream()
@@ -73,6 +93,9 @@ public class AdminController {
         return ResponseEntity.ok(shops);
     }
 
+    /**
+     * Get shop statistics
+     */
     @GetMapping("/shops/stats")
     public ResponseEntity<?> getShopStats() {
         Map<String, Object> stats = new HashMap<>();
@@ -80,7 +103,6 @@ public class AdminController {
         stats.put("approvedShops", shopRepository.countByRegistrationStatus("APPROVED"));
         stats.put("pendingShops", shopRepository.countByRegistrationStatus("PENDING"));
         stats.put("rejectedShops", shopRepository.countByRegistrationStatus("REJECTED"));
-<<<<<<< HEAD
 
         return ResponseEntity.ok(stats);
     }
@@ -105,11 +127,6 @@ public class AdminController {
     /**
      * Get single shop details with documents
      */
-=======
-        return ResponseEntity.ok(stats);
-    }
-
->>>>>>> 0176f62706c5614379426626cf887ebd5466c3a2
     @GetMapping("/shops/{id}")
     public ResponseEntity<?> getShopDetails(@PathVariable Long id) {
         return shopRepository.findById(id)
@@ -117,6 +134,9 @@ public class AdminController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
+    /**
+     * Approve shop registration
+     */
     @PutMapping("/shops/{id}/approve")
     public ResponseEntity<?> approveShop(@PathVariable Long id) {
         Optional<Shop> shop = shopRepository.findById(id);
@@ -125,7 +145,6 @@ public class AdminController {
             s.setRegistrationStatus("APPROVED");
 
             shopRepository.save(s);
-<<<<<<< HEAD
 
             String recipient = s.getShopkeeper() != null
                     ? s.getShopkeeper().getEmail()
@@ -139,13 +158,13 @@ public class AdminController {
                     "Congratulations! Your shop '" + s.getShopName()
                             + "' has been approved and is now live on Localoot.");
             return ResponseEntity.ok("Shop approved successfully!");
-=======
-            return ResponseEntity.ok("Approved");
->>>>>>> 0176f62706c5614379426626cf887ebd5466c3a2
         }
         return ResponseEntity.notFound().build();
     }
 
+    /**
+     * Reject shop registration
+     */
     @PutMapping("/shops/{id}/reject")
     public ResponseEntity<?> rejectShop(@PathVariable Long id) {
         Optional<Shop> shop = shopRepository.findById(id);
@@ -153,20 +172,15 @@ public class AdminController {
             Shop s = shop.get();
             s.setRegistrationStatus("REJECTED");
             shopRepository.save(s);
-<<<<<<< HEAD
             emailService.sendMail(
                     s.getEmail(),
                     "Shop Rejected",
                     "Sorry, your shop '" + s.getShopName() + "' has been rejected. Please contact admin.");
             return ResponseEntity.ok("Shop rejected!");
-=======
-            return ResponseEntity.ok("Rejected");
->>>>>>> 0176f62706c5614379426626cf887ebd5466c3a2
         }
         return ResponseEntity.notFound().build();
     }
 
-<<<<<<< HEAD
     // ============= OFFER ENDPOINTS =============
 
     // Get all pending offers
@@ -240,16 +254,15 @@ public class AdminController {
         return ResponseEntity.notFound().build();
     }
     // ============= USER ENDPOINTS =============
-=======
-    // ================= USERS =================
->>>>>>> 0176f62706c5614379426626cf887ebd5466c3a2
 
+    /**
+     * Get all users with optional role filter
+     */
     @GetMapping("/users")
     public ResponseEntity<?> getAllUsers(
             @RequestParam(required = false) String role,
             @RequestParam(required = false) String search) {
 
-<<<<<<< HEAD
         List<User> users;
 
         if (role != null && !role.isEmpty()) {
@@ -259,24 +272,17 @@ public class AdminController {
         }
 
         // Search by name or email
-=======
-        List<User> users = (role != null && !role.isEmpty())
-                ? userRepository.findByRole(role)
-                : userRepository.findAll();
-
->>>>>>> 0176f62706c5614379426626cf887ebd5466c3a2
         if (search != null && !search.isEmpty()) {
-            String s = search.toLowerCase();
+            String searchLower = search.toLowerCase();
             users = users.stream()
-                    .filter(u -> u.getName().toLowerCase().contains(s) ||
-                            u.getEmail().toLowerCase().contains(s))
+                    .filter(u -> u.getName().toLowerCase().contains(searchLower) ||
+                            u.getEmail().toLowerCase().contains(searchLower))
                     .collect(Collectors.toList());
         }
 
         return ResponseEntity.ok(users);
     }
 
-<<<<<<< HEAD
     /**
      * Get user statistics
      */
@@ -294,13 +300,9 @@ public class AdminController {
     /**
      * Get detailed user information with shops and offers
      */
-=======
->>>>>>> 0176f62706c5614379426626cf887ebd5466c3a2
     @GetMapping("/users/{id}")
     public ResponseEntity<?> getUserDetails(@PathVariable Long id) {
-
         Optional<User> userOpt = userRepository.findById(id);
-<<<<<<< HEAD
 
         if (userOpt.isEmpty()) {
             return ResponseEntity.notFound().build();
@@ -310,21 +312,12 @@ public class AdminController {
 
         // Create detailed DTO with all information
         UserDetailsDTO detailedUser = new UserDetailsDTO(
-=======
-        if (userOpt.isEmpty())
-            return ResponseEntity.notFound().build();
-
-        User user = userOpt.get();
-
-        UserDetailsDTO dto = new UserDetailsDTO(
->>>>>>> 0176f62706c5614379426626cf887ebd5466c3a2
                 user.getId(),
                 user.getName(),
                 user.getEmail(),
                 user.getRole(),
                 user.getCreatedAt(),
                 user.getLastLoginDate(),
-<<<<<<< HEAD
                 getIntValue(user.getAccountVisits()),
                 getIntValue(user.getProfileViews()),
                 getIntValue(user.getLikesCount()),
@@ -390,103 +383,16 @@ public class AdminController {
         detailedUser.setPastOffers(pastOffers);
 
         return ResponseEntity.ok(detailedUser);
-=======
-                getInt(user.getAccountVisits()),
-                getInt(user.getProfileViews()),
-                getInt(user.getLikesCount()),
-                getInt(user.getBookmarksCount()),
-                getInt(user.getShopsVisited()),
-                getInt(user.getEngagementScore()));
-
-        dto.setConnectedShopsCount((int) shopRepository.count());
-        return ResponseEntity.ok(dto);
->>>>>>> 0176f62706c5614379426626cf887ebd5466c3a2
     }
 
-    // ================= OFFERS =================
+    // ============= ANALYTICS ENDPOINTS =============
 
-    @GetMapping("/offers/admin/approved-with-plan")
-public ResponseEntity<?> getApprovedOffersWithPlan() {
-
-    List<Offer> offers = offerRepository.findByStatus("APPROVED");
-
-    List<Map<String, Object>> result = offers.stream().map(offer -> {
-
-        Map<String, Object> map = new HashMap<>();
-
-        map.put("id", offer.getId());
-        map.put("title", offer.getTitle());
-        map.put("shopName", offer.getShopName());
-
-        Long shopkeeperId = (offer.getShopkeeper() != null)
-                ? offer.getShopkeeper().getId()
-                : null;
-
-        String planName = "Basic";
-        String shopkeeperName = "Unknown";
-        int maxTopOffers = 1;
-
-        if (shopkeeperId != null) {
-
-            // 👤 Shopkeeper Name
-            Optional<User> userOpt = userRepository.findById(shopkeeperId);
-            if (userOpt.isPresent()) {
-                shopkeeperName = userOpt.get().getName();
-            }
-
-            // 💎 Active Subscription
-            Optional<Subscription> subOpt =
-                subscriptionRepository.findActiveSubscriptionForShopkeeper(
-                    shopkeeperId, LocalDateTime.now()
-                );
-
-            if (subOpt.isPresent() && subOpt.get().getSubscriptionPackage() != null) {
-
-                SubscriptionPackage pkg = subOpt.get().getSubscriptionPackage();
-
-                planName = pkg.getName(); // Premium / Standard / Basic
-
-                // 🎯 Plan limits
-                if (planName.equalsIgnoreCase("Premium")) maxTopOffers = 5;
-                else if (planName.equalsIgnoreCase("Standard")) maxTopOffers = 3;
-                else maxTopOffers = 1;
-            }
-        }
-
-        // ⭐ Count current selected top offers for this shop
-        long usedTopOffers = offerRepository.countTopOffersByShopId(offer.getShopId());
-
-        long remainingTopOffers = maxTopOffers - usedTopOffers;
-
-        map.put("shopkeeperName", shopkeeperName);
-        map.put("shopPlan", planName);
-        map.put("maxTopOffers", maxTopOffers);
-        map.put("usedTopOffers", usedTopOffers);
-        map.put("remainingTopOffers", remainingTopOffers);
-
-        return map;
-
-    }).collect(Collectors.toList());
-
-    return ResponseEntity.ok(result);
-}
-
-        
-
-        
-    @GetMapping("/offers/top5")
-    public ResponseEntity<List<Offer>> getTop5Offers() {
-        return ResponseEntity.ok(
-                offerRepository.findAllApprovedOffersForTop5());
-    }
-
-    // ================= ANALYTICS =================
-
+    /**
+     * Get platform analytics
+     */
     @GetMapping("/analytics")
     public ResponseEntity<?> getAnalytics() {
-
         Map<String, Object> analytics = new HashMap<>();
-<<<<<<< HEAD
 
         // User analytics
         analytics.put("totalUsers", userRepository.count());
@@ -520,21 +426,20 @@ public ResponseEntity<?> getApprovedOffersWithPlan() {
         analytics.put("subscriptions", Map.of(
                 "total", subscriptionRepository.count(),
                 "active", activeSubs.size()));
-=======
 
-        analytics.put("users", userRepository.count());
-        analytics.put("shops", shopRepository.count());
-        analytics.put("offers", offerRepository.count());
->>>>>>> 0176f62706c5614379426626cf887ebd5466c3a2
-
-        double revenue = paymentRepository.findAll().stream()
+        List<Payment> payments = paymentRepository.findAll();
+        double totalRevenue = payments.stream()
                 .filter(p -> "COMPLETED".equalsIgnoreCase(p.getStatus()))
-                .mapToDouble(p -> p.getAmount() == null ? 0 : p.getAmount())
+                .mapToDouble(p -> p.getAmount() == null ? 0.0 : p.getAmount())
                 .sum();
 
-        analytics.put("revenue", revenue);
+        LocalDateTime now = LocalDateTime.now();
+        double revenue30 = payments.stream()
+                .filter(p -> "COMPLETED".equalsIgnoreCase(p.getStatus()))
+                .filter(p -> p.getPaymentDate() != null && p.getPaymentDate().isAfter(now.minusDays(30)))
+                .mapToDouble(p -> p.getAmount() == null ? 0.0 : p.getAmount())
+                .sum();
 
-<<<<<<< HEAD
         double revenue365 = payments.stream()
                 .filter(p -> "COMPLETED".equalsIgnoreCase(p.getStatus()))
                 .filter(p -> p.getPaymentDate() != null && p.getPaymentDate().isAfter(now.minusDays(365)))
@@ -623,19 +528,10 @@ public ResponseEntity<?> getApprovedOffersWithPlan() {
         return ResponseEntity.ok(response);
     }
 
-=======
-        return ResponseEntity.ok(analytics);
-    }
-
-    // ================= DASHBOARD =================
-
->>>>>>> 0176f62706c5614379426626cf887ebd5466c3a2
     @GetMapping("/dashboard/summary")
     public ResponseEntity<?> getDashboardSummary() {
-
         Map<String, Object> summary = new HashMap<>();
 
-<<<<<<< HEAD
         // Quick stats
         summary.put("stats", Map.of(
                 "users", userRepository.count(),
@@ -655,22 +551,12 @@ public ResponseEntity<?> getApprovedOffersWithPlan() {
         summary.put("pendingApprovals", Map.of(
                 "shops", shopRepository.countByRegistrationStatus("PENDING"),
                 "offers", offerRepository.findByStatus("PENDING").size()));
-=======
-        summary.put("users", userRepository.count());
-        summary.put("shops", shopRepository.count());
-        summary.put("offers", offerRepository.count());
->>>>>>> 0176f62706c5614379426626cf887ebd5466c3a2
 
         return ResponseEntity.ok(summary);
     }
 
-    // ================= HELPER =================
-
-    private int getInt(Integer val) {
-        return val == null ? 0 : val;
+    // Helper method to safely convert Integer to int
+    private int getIntValue(Integer value) {
+        return value == null ? 0 : value;
     }
-<<<<<<< HEAD
 } // End of AdminController class
-=======
-}
->>>>>>> 0176f62706c5614379426626cf887ebd5466c3a2

@@ -49,7 +49,6 @@ public class OfferController {
         return ResponseEntity.ok(topOffers);
     }
 
-<<<<<<< HEAD
     @GetMapping("/flash")
     public List<Offer> getFlashDeals() {
         LocalDateTime now = LocalDateTime.now();
@@ -240,67 +239,6 @@ public class OfferController {
     // =========================
     // GET PENDING OFFERS (ADMIN)
     // =========================
-=======
-    @org.springframework.scheduling.annotation.Scheduled(fixedRate = 60 * 60 * 1000)
-    public void scheduledExpireOffers() {
-        expireOffers();
-    }
-
-    /**
-     * 1. CREATE OFFER (Shopkeeper)
-     * When a shopkeeper submits, it starts as 'PENDING'
-     */
-  @PostMapping("/create")
-public Offer createOffer(@RequestBody Offer offer) {
-
-    // ✅ SAFE CHECK (prevents 500 error)
-    if (offer.getShopkeeper() == null || offer.getShopkeeper().getId() == null) {
-        throw new RuntimeException("Shopkeeper ID is missing from request");
-    }
-
-    // ✅ Fetch real user from DB
-    User user = userRepository.findById(offer.getShopkeeper().getId())
-            .orElseThrow(() -> new RuntimeException("User not found with ID: " + offer.getShopkeeper().getId()));
-
-    offer.setShopkeeper(user); // attach managed entity
-
-    LocalDateTime now = LocalDateTime.now();
-
-    if (offer.getValidFrom() == null) {
-        offer.setValidFrom(now);
-    }
-
-    if (offer.getValidUntil() == null && offer.getDurationValue() != null && offer.getDurationValue() > 0) {
-        if ("HOURS".equalsIgnoreCase(offer.getDurationType())) {
-            offer.setValidUntil(offer.getValidFrom().plusHours(offer.getDurationValue()));
-        } else {
-            offer.setValidUntil(offer.getValidFrom().plusDays(offer.getDurationValue()));
-        }
-    }
-
-    offer.setStatus("PENDING");
-    offer.setApprovedAt(null);
-    offer.setRejectedAt(null);
-    offer.setAdminStatusComment(null);
-
-    Offer saved = offerRepository.save(offer);
-
-    // history
-    OfferHistory history = new OfferHistory();
-    history.setOffer(saved);
-    history.setShopkeeper(saved.getShopkeeper());
-    history.setAction("SUBMITTED");
-    history.setNewStatus("PENDING");
-    history.setActionDate(LocalDateTime.now());
-    historyRepository.save(history);
-
-    return saved;
-}
-    /**
-     * 2. GET ALL PENDING (Admin)
-     * Admin uses this to see what needs approval
-     */
->>>>>>> 0176f62706c5614379426626cf887ebd5466c3a2
     @GetMapping("/admin/pending")
     public List<Offer> getPendingOffers() {
         return offerRepository.findByStatus("PENDING");
