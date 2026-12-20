@@ -16,7 +16,7 @@ import com.localoot.localoot.repository.*;
 
 @RestController
 @RequestMapping("/api/offers")
-@CrossOrigin(origins = "http://localhost:5173")
+@CrossOrigin(origins = "*")
 public class OfferController {
 
     @Autowired
