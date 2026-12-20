@@ -5,6 +5,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
+import com.localoot.localoot.service.EmailService;
 
 @Service
 public class EmailService {
@@ -15,9 +16,24 @@ public class EmailService {
     @Value("${app.email.from}")
     private String from;
 
+<<<<<<< HEAD
   public void sendMail(String to, String subject, String body) {
     try {
         System.out.println("📤 Trying to send email to: " + to);
+=======
+    public EmailService(JavaMailSender mailSender) {
+        this.mailSender = mailSender;
+    }
+
+    public void send(String to, String subject, String body) {
+        if (to == null || to.isBlank())
+            return;
+
+        if (!emailEnabled) {
+            System.out.println("[EMAIL_DISABLED] To=" + to + " Subject=" + subject + "\n" + body);
+            return;
+        }
+>>>>>>> 0176f62706c5614379426626cf887ebd5466c3a2
 
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(from);
@@ -33,5 +49,8 @@ public class EmailService {
         e.printStackTrace();
     }
 }
+<<<<<<< HEAD
     
 }
+=======
+>>>>>>> 0176f62706c5614379426626cf887ebd5466c3a2

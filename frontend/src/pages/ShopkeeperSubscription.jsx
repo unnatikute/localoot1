@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import {
   Package,
@@ -8,11 +9,22 @@ import {
   FileText,
   History,
 } from "lucide-react";
+<<<<<<< HEAD
+=======
+
+
+>>>>>>> 0176f62706c5614379426626cf887ebd5466c3a2
 
 const ShopkeeperSubscription = () => {
+  
   const user = JSON.parse(localStorage.getItem("user"));
   const [activeTab, setActiveTab] = useState("overview");
+<<<<<<< HEAD
 
+=======
+const navigate = useNavigate();
+const [hasShop, setHasShop] = useState(true);
+>>>>>>> 0176f62706c5614379426626cf887ebd5466c3a2
   const [subscriptionInfo, setSubscriptionInfo] = useState({
     subscription: null,
     package: null,
@@ -25,14 +37,24 @@ const ShopkeeperSubscription = () => {
   const [payments, setPayments] = useState([]);
   const [offerHistory, setOfferHistory] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+const [selectedPackage, setSelectedPackage] = useState(null);
+const [selectedDuration, setSelectedDuration] = useState("");
+const hasActiveSubscription =
+  subscriptionInfo.subscription &&
+  subscriptionInfo.subscription.status === "ACTIVE";
 
   useEffect(() => {
     if (user?.id) {
+      checkShop();
       fetchData();
     }
   }, [user?.id]);
 
+ 
+
   const fetchData = async () => {
+<<<<<<< HEAD
     setLoading(true);
     try {
       await Promise.all([
@@ -44,8 +66,38 @@ const ShopkeeperSubscription = () => {
       ]);
     } finally {
       setLoading(false);
+=======
+  setLoading(true);
+
+  try {
+    await fetchSubscription();
+    await fetchPackages();
+    await fetchPayments();
+    await fetchOfferHistory();
+  } catch (err) {
+    console.error("Error in fetchData:", err);
+  } finally {
+    setLoading(false); // ✅ ALWAYS runs
+  }
+};
+
+const checkShop = async () => {
+  try {
+    const res = await axios.get(
+      `http://localhost:8080/api/shops/my-shop?shopkeeperId=${user.id}`
+    );
+
+    if (res.data) {
+      setHasShop(true);
+    } else {
+      setHasShop(false);
+>>>>>>> 0176f62706c5614379426626cf887ebd5466c3a2
     }
-  };
+  } catch (err) {
+    console.error("Shop check error:", err);
+    setHasShop(false);
+  }
+};
 
   const fetchSubscription = async () => {
     try {
@@ -156,6 +208,7 @@ const ShopkeeperSubscription = () => {
     }
   };
 
+<<<<<<< HEAD
   const payWithRazorpay = async (packageId, durationType) => {
     try {
       const res = await axios.post("/api/payments/razorpay/order", {
@@ -174,6 +227,17 @@ const ShopkeeperSubscription = () => {
       console.error(err.response?.data || err);
     }
   };
+=======
+const payWithRazorpay = (pkg, durationType) => {
+   if (hasActiveSubscription) {
+    alert("You already have an active subscription!");
+    return;
+  }
+  setSelectedPackage(pkg);
+  setSelectedDuration(durationType);
+  setShowPaymentModal(true);
+};
+>>>>>>> 0176f62706c5614379426626cf887ebd5466c3a2
 
   const renewSubscription = async (durationType) => {
     try {
@@ -197,6 +261,25 @@ const ShopkeeperSubscription = () => {
       <div className="flex justify-center items-center py-12">Loading...</div>
     );
   }
+  if (!hasShop) {
+  return (
+    <div className="flex flex-col items-center justify-center h-screen">
+      <h2 className="text-2xl font-bold mb-4">
+        🚫 No Shop Registered
+      </h2>
+      <p className="mb-4 text-gray-600">
+        Please register your shop before accessing subscriptions
+      </p>
+
+      <button
+        onClick={() => navigate("/register-shop")}
+        className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded"
+      >
+        Register Shop
+      </button>
+    </div>
+  );
+}
 
   // ✅ ADD HERE 👇
   if (!shop) {
@@ -330,12 +413,16 @@ const ShopkeeperSubscription = () => {
                         {subscriptionInfo.subscription.endDate
                           ? new Date(
                               subscriptionInfo.subscription.endDate,
+<<<<<<< HEAD
                             ).toLocaleDateString("en-IN", {
                               timeZone: "Asia/Kolkata",
                               day: "numeric",
                               month: "short",
                               year: "numeric",
                             })
+=======
+                            ).toLocaleDateString()
+>>>>>>> 0176f62706c5614379426626cf887ebd5466c3a2
                           : "N/A"}
                       </p>
                     </div>
@@ -452,6 +539,15 @@ const ShopkeeperSubscription = () => {
             <h2 className="text-2xl font-bold mb-6">
               Available Subscription Packages
             </h2>
+<<<<<<< HEAD
+=======
+           
+{hasActiveSubscription && (
+  <div className="mb-4 p-3 bg-yellow-100 text-yellow-800 rounded">
+    You already have an active subscription. Please renew instead.
+  </div>
+)}
+>>>>>>> 0176f62706c5614379426626cf887ebd5466c3a2
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {packages.map((pkg) => (
                 <div
@@ -468,6 +564,7 @@ const ShopkeeperSubscription = () => {
                     <p>
                       <strong>Yearly:</strong> {pkg.yearlyOfferLimit} offers - ₹
                       {pkg.yearlyPrice}
+<<<<<<< HEAD
                     </p>
                     <p>
                       <strong>Top Offer Limit:</strong> {pkg.topOffersAllowed}
@@ -499,6 +596,43 @@ const ShopkeeperSubscription = () => {
                   </div>
 
                   <div className="mt-3 grid grid-cols-1 gap-2"></div>
+=======
+                    </p>
+                  </div>
+               <div className="flex gap-2">
+  {(pkg.durationType === "MONTHLY" ||
+    pkg.durationType === "BOTH") && (
+    <button
+  disabled={hasActiveSubscription}
+  onClick={() => payWithRazorpay(pkg, "MONTHLY")}
+  className={`flex-1 px-4 py-2 rounded font-semibold ${
+    hasActiveSubscription
+      ? "bg-gray-400 cursor-not-allowed"
+      : "bg-blue-600 hover:bg-blue-700 text-white"
+  }`}
+>
+  {hasActiveSubscription ? "Already Subscribed" : "Subscribe Monthly"}
+</button>
+  )}
+
+  {(pkg.durationType === "YEARLY" ||
+    pkg.durationType === "BOTH") && (
+   <button
+  disabled={hasActiveSubscription}
+  onClick={() => payWithRazorpay(pkg, "YEARLY")}
+  className={`flex-1 px-4 py-2 rounded font-semibold ${
+    hasActiveSubscription
+      ? "bg-gray-400 cursor-not-allowed"
+      : "bg-green-600 hover:bg-green-700 text-white"
+  }`}
+>
+  {hasActiveSubscription ? "Already Subscribed" : "Subscribe Yearly"}
+</button>
+  )}
+</div>
+
+                 
+>>>>>>> 0176f62706c5614379426626cf887ebd5466c3a2
                 </div>
               ))}
             </div>
@@ -655,6 +789,76 @@ const ShopkeeperSubscription = () => {
           </div>
         )}
       </div>
+      {showPaymentModal && (
+  <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50">
+    <div className="bg-white w-[400px] rounded-xl shadow-lg p-6">
+
+      <h2 className="text-xl font-bold mb-4 text-center">
+        Razorpay Payment (Demo)
+      </h2>
+
+      <p className="mb-2"><strong>Package:</strong> {selectedPackage?.name}</p>
+      <p className="mb-2"><strong>Type:</strong> {selectedDuration}</p>
+      <p className="mb-4">
+        <strong>Amount:</strong> ₹
+        {selectedDuration === "MONTHLY"
+          ? selectedPackage?.monthlyPrice
+          : selectedPackage?.yearlyPrice}
+      </p>
+
+      <input
+        type="text"
+        placeholder="Card Number"
+        className="w-full border p-2 mb-2 rounded"
+      />
+      <input
+        type="text"
+        placeholder="MM/YY"
+        className="w-full border p-2 mb-2 rounded"
+      />
+      <input
+        type="text"
+        placeholder="CVV"
+        className="w-full border p-2 mb-4 rounded"
+      />
+
+      <button
+        className="w-full bg-blue-600 text-white py-2 rounded mb-2"
+        onClick={async () => {
+          if (hasActiveSubscription) {
+    alert("You already have an active subscription!");
+    return;
+  }
+          try {
+            await axios.post(
+              "http://localhost:8080/api/subscriptions/subscribe",
+              {
+                shopkeeperId: user.id,
+                packageId: selectedPackage.id,
+                durationType: selectedDuration,
+              }
+            );
+
+            alert("Payment Successful ✅");
+            setShowPaymentModal(false);
+            fetchData();
+          } catch (err) {
+            alert("Error creating subscription");
+          }
+        }}
+      >
+        Pay Now
+      </button>
+
+      <button
+        className="w-full text-red-500"
+        onClick={() => setShowPaymentModal(false)}
+      >
+        Cancel
+      </button>
+    </div>
+  </div>
+)}
     </div>
   );
 };

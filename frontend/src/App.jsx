@@ -23,10 +23,12 @@ import AdminPanel from "./pages/AdminPanel.jsx";
 import AdminSettings from "./pages/AdminSettings.jsx";
 import AdminUserDetails from "./pages/AdminUserDetails.jsx";
 import AdminShopDetails from "./pages/AdminShopDetails.jsx";
-
-import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import { AuthProvider } from "./store/auth.jsx";
 import { StatsProvider } from "./store/stats.jsx";
+import ProtectedRoute from "./pages/ProtectedRoute.jsx";
+import RegisterShops from "./pages/RegisterShops.jsx";
+
+
 
 export default function App() {
   return (
@@ -43,6 +45,7 @@ export default function App() {
               <Route path="/contact" element={<Contact />} />
               <Route path="/login" element={<Login />} />
               <Route path="/signup" element={<Signup />} />
+<<<<<<< HEAD
               <Route
                 path="/register-shop"
                 element={
@@ -51,6 +54,10 @@ export default function App() {
                   </ProtectedRoute>
                 }
               />
+=======
+              <Route path="/register-shop" element={<RegisterShops/>} />
+              
+>>>>>>> 0176f62706c5614379426626cf887ebd5466c3a2
 
               {/* USER */}
               <Route
@@ -95,6 +102,8 @@ export default function App() {
                 }
               />
 
+              
+              
               <Route
                 path="/mybookmarks"
                 element={

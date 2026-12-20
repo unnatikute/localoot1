@@ -23,8 +23,14 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, Long
     List<Subscription> findExpiringSubscriptions(@Param("date") LocalDateTime date);
 
     @Query("SELECT s FROM Subscription s WHERE s.shopkeeper.id = :shopkeeperId AND s.status = 'ACTIVE' AND s.endDate >= :now")
+<<<<<<< HEAD
     Optional<Subscription> findActiveSubscriptionForShopkeeper(@Param("shopkeeperId") Long shopkeeperId,
             @Param("now") LocalDateTime now);
 
     Subscription findTopByShopkeeperAndStatusOrderByStartDateDesc(User shopkeeper, String status);
+=======
+    Optional<Subscription> findActiveSubscriptionForShopkeeper(@Param("shopkeeperId") Long shopkeeperId, @Param("now") LocalDateTime now);
+
+    Optional<Subscription> findTopByShopkeeperIdOrderByEndDateDesc(Long shopkeeperId);
+>>>>>>> 0176f62706c5614379426626cf887ebd5466c3a2
 }
