@@ -5,27 +5,33 @@ import TrendingBanner from "../components/TrendingBanner.jsx";
 import OfferCard from "../components/OfferCard.jsx";
 import AreaFilter from "../components/AreaFilter.jsx";
 import { useStats } from "../store/stats.jsx";
-import { 
-  validateSearchQuery, 
-  sanitizeSearchInput, 
-  validateArea, 
+import {
+  getCategoryBanner,
+  normalizeOffer,
+  DEFAULT_IMAGES,
+} from "../utils/images.js";
+import SafeImage from "../components/SafeImage.jsx";
+import {
+  validateSearchQuery,
+  sanitizeSearchInput,
+  validateArea,
   validatePriceRange,
   validateDiscountRange,
   validateRatingRange,
-  debounce 
+  debounce,
 } from "../utils/validation.js";
-import { 
-  Search, 
-  Filter, 
-  X, 
-  SlidersHorizontal, 
+import {
+  Search,
+  Filter,
+  X,
+  SlidersHorizontal,
   ArrowUpDown,
   DollarSign,
   Percent,
   Star,
   Loader2,
   AlertCircle,
-  CheckCircle2
+  CheckCircle2,
 } from "lucide-react";
 
 export default function Categories() {
@@ -42,14 +48,14 @@ export default function Categories() {
   const [topOffers, setTopOffers] = useState([]);
   const [offers, setOffers] = useState([]);
   const [filteredOffers, setFilteredOffers] = useState([]);
-  
+
   // Filter states
   const [areaId, setAreaId] = useState("");
   const [areaQuery, setAreaQuery] = useState("");
   const [categorySearch, setCategorySearch] = useState("");
   const [searchAreaQuery, setSearchAreaQuery] = useState("");
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
-  
+
   // Advanced filters
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
@@ -57,18 +63,18 @@ export default function Categories() {
   const [maxDiscount, setMaxDiscount] = useState("");
   const [minRating, setMinRating] = useState("");
   const [sortBy, setSortBy] = useState("relevance"); // relevance, price_low, price_high, discount, rating, newest
-  
+
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(12);
   const [totalPages, setTotalPages] = useState(1);
-  
+
   // Validation errors
   const [validationErrors, setValidationErrors] = useState({});
-  
+
   // Loading states
   const [loadingOffers, setLoadingOffers] = useState(false);
-  
+  const [selectedOffer, setSelectedOffer] = useState(null);
   const stats = useStats();
 
   // Hardcoded areas as fallback
@@ -130,25 +136,29 @@ export default function Categories() {
     {
       id: "mock-food",
       name: "Food & Dining",
-      banner_image_url: "https://images.unsplash.com/photo-1498654896293-37aacf113fd9?q=80&w=1600&auto=format&fit=crop",
+      banner_image_url:
+        "https://images.unsplash.com/photo-1498654896293-37aacf113fd9?q=80&w=1600&auto=format&fit=crop",
       _mock: true,
     },
     {
       id: "mock-fashion",
       name: "Fashion",
-      banner_image_url: "https://images.unsplash.com/photo-1445205170230-053b83016050?q=80&w=1600&auto=format&fit=crop",
+      banner_image_url:
+        "https://images.unsplash.com/photo-1445205170230-053b83016050?q=80&w=1600&auto=format&fit=crop",
       _mock: true,
     },
     {
       id: "mock-electronics",
       name: "Electronics",
-      banner_image_url: "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?q=80&w=800&auto=format&fit=crop",
+      banner_image_url:
+        "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?q=80&w=800&auto=format&fit=crop",
       _mock: true,
     },
     {
       id: "mock-beauty",
       name: "Beauty & Wellness",
-      banner_image_url: "https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=1600&auto=format&fit=crop",
+      banner_image_url:
+        "https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=1600&auto=format&fit=crop",
       _mock: true,
     },
   ];
@@ -163,16 +173,19 @@ export default function Categories() {
         const validation = validateSearchQuery(sanitized);
         if (validation.valid) {
           const filtered = categories.filter((cat) =>
-            cat.name.toLowerCase().includes(sanitized.toLowerCase())
+            cat.name.toLowerCase().includes(sanitized.toLowerCase()),
           );
           setFilteredCategories(filtered);
           setValidationErrors((prev) => ({ ...prev, categorySearch: null }));
         } else {
-          setValidationErrors((prev) => ({ ...prev, categorySearch: validation.error }));
+          setValidationErrors((prev) => ({
+            ...prev,
+            categorySearch: validation.error,
+          }));
         }
       }
     }, 300),
-    [categories]
+    [categories],
   );
 
   // Load categories
@@ -184,7 +197,8 @@ export default function Categories() {
       try {
         const { data } = await api.get("/categories");
         if (!mounted) return;
-        const list = Array.isArray(data) && data.length ? data : FALLBACK_CATEGORIES;
+        const list =
+          Array.isArray(data) && data.length ? data : FALLBACK_CATEGORIES;
         setCategories(list);
         setFilteredCategories(list);
         if (list.length) setSelectedCategory(list[0]);
@@ -217,7 +231,8 @@ export default function Categories() {
       try {
         const { data } = await api.get("/areas", { params: { city: "Pune" } });
         if (mounted) {
-          const areasList = Array.isArray(data) && data.length > 0 ? data : FALLBACK_AREAS;
+          const areasList =
+            Array.isArray(data) && data.length > 0 ? data : FALLBACK_AREAS;
           setAreas(areasList);
           setFilteredAreas(areasList);
         }
@@ -242,7 +257,7 @@ export default function Categories() {
     } else {
       const sanitized = sanitizeSearchInput(searchAreaQuery);
       const filtered = areas.filter((area) =>
-        area.name.toLowerCase().includes(sanitized.toLowerCase())
+        area.name.toLowerCase().includes(sanitized.toLowerCase()),
       );
       setFilteredAreas(filtered);
     }
@@ -261,20 +276,23 @@ export default function Categories() {
 
     const validation = validateSearchQuery(sanitized);
     if (!validation.valid) {
-      setValidationErrors((prev) => ({ ...prev, areaSearch: validation.error }));
+      setValidationErrors((prev) => ({
+        ...prev,
+        areaSearch: validation.error,
+      }));
       return;
     }
 
     const areaValidation = validateArea(areaId, areas);
     let foundArea = areas.find(
-      (a) => a.name.toLowerCase() === sanitized.toLowerCase()
+      (a) => a.name.toLowerCase() === sanitized.toLowerCase(),
     );
     if (!foundArea) {
       foundArea = areas.find((a) =>
-        a.name.toLowerCase().includes(sanitized.toLowerCase())
+        a.name.toLowerCase().includes(sanitized.toLowerCase()),
       );
     }
-    
+
     if (foundArea) {
       setAreaId(foundArea.id.toString());
       setAreaQuery(foundArea.name);
@@ -283,9 +301,9 @@ export default function Categories() {
       setSuccessMessage(`Area "${foundArea.name}" selected`);
       setTimeout(() => setSuccessMessage(""), 3000);
     } else {
-      setValidationErrors((prev) => ({ 
-        ...prev, 
-        areaSearch: `Area "${sanitized}" not found. Please select from the dropdown.` 
+      setValidationErrors((prev) => ({
+        ...prev,
+        areaSearch: `Area "${sanitized}" not found. Please select from the dropdown.`,
       }));
     }
   };
@@ -293,106 +311,109 @@ export default function Categories() {
   // Validate advanced filters
   const validateFilters = () => {
     const errors = {};
-    
+
     // Price validation
     if (minPrice || maxPrice) {
       const priceValidation = validatePriceRange(
         minPrice ? parseFloat(minPrice) : null,
-        maxPrice ? parseFloat(maxPrice) : null
+        maxPrice ? parseFloat(maxPrice) : null,
       );
       if (!priceValidation.valid) {
         errors.price = priceValidation.error;
       }
     }
-    
+
     // Discount validation
     if (minDiscount || maxDiscount) {
       const discountValidation = validateDiscountRange(
         minDiscount ? parseFloat(minDiscount) : null,
-        maxDiscount ? parseFloat(maxDiscount) : null
+        maxDiscount ? parseFloat(maxDiscount) : null,
       );
       if (!discountValidation.valid) {
         errors.discount = discountValidation.error;
       }
     }
-    
+
     // Rating validation
     if (minRating) {
       const ratingValidation = validateRatingRange(
         minRating ? parseFloat(minRating) : null,
-        null
+        null,
       );
       if (!ratingValidation.valid) {
         errors.rating = ratingValidation.error;
       }
     }
-    
+
     setValidationErrors(errors);
     return Object.keys(errors).length === 0;
   };
 
   // Apply filters and sorting
-  const applyFiltersAndSort = useCallback((offersList) => {
-    let filtered = [...offersList];
-    
-    // Price filter
-    if (minPrice) {
-      filtered = filtered.filter((offer) => {
-        const offerPrice = offer.price || 0;
-        return offerPrice >= parseFloat(minPrice);
-      });
-    }
-    if (maxPrice) {
-      filtered = filtered.filter((offer) => {
-        const offerPrice = offer.price || 0;
-        return offerPrice <= parseFloat(maxPrice);
-      });
-    }
-    
-    // Discount filter
-    if (minDiscount) {
-      filtered = filtered.filter((offer) => {
-        const discount = offer.discount || 0;
-        return discount >= parseFloat(minDiscount);
-      });
-    }
-    if (maxDiscount) {
-      filtered = filtered.filter((offer) => {
-        const discount = offer.discount || 0;
-        return discount <= parseFloat(maxDiscount);
-      });
-    }
-    
-    // Rating filter
-    if (minRating) {
-      filtered = filtered.filter((offer) => {
-        const rating = offer.rating || 0;
-        return rating >= parseFloat(minRating);
-      });
-    }
-    
-    // Sorting
-    filtered.sort((a, b) => {
-      switch (sortBy) {
-        case "price_low":
-          return (a.price || 0) - (b.price || 0);
-        case "price_high":
-          return (b.price || 0) - (a.price || 0);
-        case "discount":
-          return (b.discount || 0) - (a.discount || 0);
-        case "rating":
-          return (b.rating || 0) - (a.rating || 0);
-        case "newest":
-          return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
-        default: // relevance
-          if (a.is_trending && !b.is_trending) return -1;
-          if (!a.is_trending && b.is_trending) return 1;
-          return (b.rating || 0) - (a.rating || 0);
+  const applyFiltersAndSort = useCallback(
+    (offersList) => {
+      let filtered = [...offersList];
+
+      // Price filter
+      if (minPrice) {
+        filtered = filtered.filter((offer) => {
+          const offerPrice = offer.price || 0;
+          return offerPrice >= parseFloat(minPrice);
+        });
       }
-    });
-    
-    return filtered;
-  }, [minPrice, maxPrice, minDiscount, maxDiscount, minRating, sortBy]);
+      if (maxPrice) {
+        filtered = filtered.filter((offer) => {
+          const offerPrice = offer.price || 0;
+          return offerPrice <= parseFloat(maxPrice);
+        });
+      }
+
+      // Discount filter
+      if (minDiscount) {
+        filtered = filtered.filter((offer) => {
+          const discount = offer.discount || 0;
+          return discount >= parseFloat(minDiscount);
+        });
+      }
+      if (maxDiscount) {
+        filtered = filtered.filter((offer) => {
+          const discount = offer.discount || 0;
+          return discount <= parseFloat(maxDiscount);
+        });
+      }
+
+      // Rating filter
+      if (minRating) {
+        filtered = filtered.filter((offer) => {
+          const rating = offer.rating || 0;
+          return rating >= parseFloat(minRating);
+        });
+      }
+
+      // Sorting
+      filtered.sort((a, b) => {
+        switch (sortBy) {
+          case "price_low":
+            return (a.price || 0) - (b.price || 0);
+          case "price_high":
+            return (b.price || 0) - (a.price || 0);
+          case "discount":
+            return (b.discount || 0) - (a.discount || 0);
+          case "rating":
+            return (b.rating || 0) - (a.rating || 0);
+          case "newest":
+            return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+          default: // relevance
+            if (a.is_trending && !b.is_trending) return -1;
+            if (!a.is_trending && b.is_trending) return 1;
+            return (b.rating || 0) - (a.rating || 0);
+        }
+      });
+
+      return filtered;
+    },
+    [minPrice, maxPrice, minDiscount, maxDiscount, minRating, sortBy],
+  );
 
   // Load offers
   useEffect(() => {
@@ -400,7 +421,7 @@ export default function Categories() {
     async function loadData() {
       if (!selectedCategory) return;
       setLoadingOffers(true);
-      
+
       if (selectedCategory._mock) {
         // Mock data logic (same as before)
         const mockShops = [
@@ -408,7 +429,8 @@ export default function Categories() {
             id: "mock-shop-1",
             name: "Saras Restaurant",
             area: { id: 9, name: "Koregaon Park" },
-            image_url: "https://images.unsplash.com/photo-1550547660-d9450f859349?q=80&w=800&auto=format&fit=crop",
+            image_url:
+              "https://images.unsplash.com/photo-1550547660-d9450f859349?q=80&w=800&auto=format&fit=crop",
             phone: "+91 98765 43210",
             address: "Koregaon Park, Pune",
             map_lat: 18.5345,
@@ -418,7 +440,8 @@ export default function Categories() {
             id: "mock-shop-2",
             name: "Domino's Pizza",
             area: { id: 2, name: "Wakad" },
-            image_url: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?q=80&w=800&auto=format&fit=crop",
+            image_url:
+              "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?q=80&w=800&auto=format&fit=crop",
             phone: "+91 98765 43211",
             address: "Wakad, Pune",
             map_lat: 18.5993,
@@ -428,7 +451,7 @@ export default function Categories() {
             id: "mock-shop-3",
             name: "Cafe Coffee Day",
             area: { id: 1, name: "Hinjewadi" },
-            image_url: "https://images.unsplash.com/photo-1509042239860-f550ce710b93?q=80&w=800&auto=format&fit=crop",
+            image_url: "localoot1\frontend\assets\team\vaishnavi.jpeg",
             phone: "+91 98765 43212",
             address: "Hinjewadi, Pune",
             map_lat: 18.5912,
@@ -438,7 +461,8 @@ export default function Categories() {
             id: "mock-shop-4",
             name: "Vaishali Restaurant",
             area: { id: 7, name: "Shivajinagar" },
-            image_url: "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?q=80&w=800&auto=format&fit=crop",
+            image_url:
+              "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?q=80&w=800&auto=format&fit=crop",
             phone: "+91 98765 43213",
             address: "Shivajinagar, Pune",
             map_lat: 18.5314,
@@ -448,7 +472,8 @@ export default function Categories() {
             id: "mock-shop-5",
             name: "Pantaloons",
             area: { id: 3, name: "Baner" },
-            image_url: "https://images.unsplash.com/photo-1445205170230-053b83016050?q=80&w=800&auto=format&fit=crop",
+            image_url:
+              "https://images.unsplash.com/photo-1445205170230-053b83016050?q=80&w=800&auto=format&fit=crop",
             phone: "+91 98765 43214",
             address: "Baner, Pune",
             map_lat: 18.5596,
@@ -458,7 +483,8 @@ export default function Categories() {
             id: "mock-shop-6",
             name: "Max Fashion",
             area: { id: 4, name: "Kothrud" },
-            image_url: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?q=80&w=800&auto=format&fit=crop",
+            image_url:
+              "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?q=80&w=800&auto=format&fit=crop",
             phone: "+91 98765 43215",
             address: "Kothrud, Pune",
             map_lat: 18.5074,
@@ -470,8 +496,10 @@ export default function Categories() {
           {
             id: "mock-offer-1",
             title: "Buy 1 Get 1 Free on Thali",
-            description: `Pune: Koregaon Park - Valid on all Maharashtrian thalis. Offer valid till month end.`,
-            image_url: "https://images.unsplash.com/photo-1550547660-8b00a1b7537f?q=80&w=800&auto=format&fit=crop",
+            description:
+              "Pune: Koregaon Park - Valid on all Maharashtrian thalis. Offer valid till month end.",
+            image_url:
+              "https://images.pexels.com/photos/958545/pexels-photo-958545.jpeg",
             is_trending: true,
             shop: mockShops[0],
             categoryId: selectedCategory.id,
@@ -483,8 +511,10 @@ export default function Categories() {
           {
             id: "mock-offer-2",
             title: "50% Off on Large Pizzas",
-            description: `Pune: Wakad - Weekend special on all large pizzas. Dine-in and delivery.`,
-            image_url: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?q=80&w=800&auto=format&fit=crop",
+            description:
+              "Pune: Wakad - Weekend special on all large pizzas. Dine-in and delivery.",
+            image_url:
+              "https://images.pexels.com/photos/825661/pexels-photo-825661.jpeg",
             is_trending: true,
             shop: mockShops[1],
             categoryId: selectedCategory.id,
@@ -496,8 +526,10 @@ export default function Categories() {
           {
             id: "mock-offer-3",
             title: "Flat ₹100 Off on Coffee Combos",
-            description: `Pune: Hinjewadi - On all coffee and snack combos. Valid all day.`,
-            image_url: "https://images.unsplash.com/photo-1509042239860-f550ce710b93?q=80&w=800&auto=format&fit=crop",
+            description:
+              "Pune: Hinjewadi - On all coffee and snack combos. Valid all day.",
+            image_url:
+              "https://images.pexels.com/photos/302899/pexels-photo-302899.jpeg",
             is_trending: false,
             shop: mockShops[2],
             categoryId: selectedCategory.id,
@@ -509,8 +541,10 @@ export default function Categories() {
           {
             id: "mock-offer-4",
             title: "30% Off on South Indian Breakfast",
-            description: `Pune: Shivajinagar - Morning special from 8 AM to 11 AM. All items included.`,
-            image_url: "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?q=80&w=800&auto=format&fit=crop",
+            description:
+              "Pune: Shivajinagar - Morning special from 8 AM to 11 AM. All items included.",
+            image_url:
+              "https://images.pexels.com/photos/5560763/pexels-photo-5560763.jpeg",
             is_trending: true,
             shop: mockShops[3],
             categoryId: selectedCategory.id,
@@ -522,8 +556,10 @@ export default function Categories() {
           {
             id: "mock-offer-5",
             title: "Upto 70% Off on Summer Collection",
-            description: `Pune: Baner - Massive discount on all summer wear. Limited stock.`,
-            image_url: "https://images.unsplash.com/photo-1445205171083-17446d7c36f1?q=80&w=800&auto=format&fit=crop",
+            description:
+              "Pune: Baner - Massive discount on all summer wear. Limited stock.",
+            image_url:
+              "https://images.pexels.com/photos/994523/pexels-photo-994523.jpeg",
             is_trending: true,
             shop: mockShops[4],
             categoryId: selectedCategory.id,
@@ -535,8 +571,9 @@ export default function Categories() {
           {
             id: "mock-offer-6",
             title: "Buy 2 Get 1 Free on T-Shirts",
-            description: `Pune: Kothrud - Spicy & Tasty Food`,
-            image_url: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?q=80&w=800&auto=format&fit=crop",
+            description: "Pune: Kothrud - Trendy T-Shirts for Men & Women.",
+            image_url:
+              "https://images.pexels.com/photos/428338/pexels-photo-428338.jpeg",
             is_trending: false,
             shop: mockShops[5],
             categoryId: selectedCategory.id,
@@ -550,12 +587,14 @@ export default function Categories() {
         let filteredOffers = mockOffers;
         if (areaId) {
           filteredOffers = mockOffers.filter(
-            (o) => o.shop.area?.id.toString() === areaId.toString()
+            (o) => o.shop.area?.id.toString() === areaId.toString(),
           );
         }
 
         if (!mounted) return;
-        const processed = applyFiltersAndSort(filteredOffers);
+        const processed = applyFiltersAndSort(
+          filteredOffers.map(normalizeOffer),
+        );
         setTrending(processed.filter((m) => m.is_trending));
         setTopOffers(processed.slice(0, 3));
         setOffers(processed);
@@ -563,7 +602,7 @@ export default function Categories() {
         setLoadingOffers(false);
         return;
       }
-      
+
       try {
         const params = areaId ? { areaId } : {};
         const [t, top, o] = await Promise.all([
@@ -575,8 +614,8 @@ export default function Categories() {
         const trendingData = Array.isArray(t.data) ? t.data : [];
         const topData = Array.isArray(top.data) ? top.data : [];
         const offersData = Array.isArray(o.data) ? o.data : [];
-        
-        const processed = applyFiltersAndSort(offersData);
+
+        const processed = applyFiltersAndSort(offersData.map(normalizeOffer));
         setTrending(processed.filter((m) => m.is_trending));
         setTopOffers(processed.slice(0, 3));
         setOffers(processed);
@@ -606,7 +645,17 @@ export default function Categories() {
       setTotalPages(Math.ceil(processed.length / itemsPerPage));
       setCurrentPage(1); // Reset to first page when filters change
     }
-  }, [offers, minPrice, maxPrice, minDiscount, maxDiscount, minRating, sortBy, applyFiltersAndSort, itemsPerPage]);
+  }, [
+    offers,
+    minPrice,
+    maxPrice,
+    minDiscount,
+    maxDiscount,
+    minRating,
+    sortBy,
+    applyFiltersAndSort,
+    itemsPerPage,
+  ]);
 
   // Pagination
   const paginatedOffers = useMemo(() => {
@@ -632,7 +681,14 @@ export default function Categories() {
     setTimeout(() => setSuccessMessage(""), 3000);
   };
 
-  const hasActiveFilters = areaId || minPrice || maxPrice || minDiscount || maxDiscount || minRating || sortBy !== "relevance";
+  const hasActiveFilters =
+    areaId ||
+    minPrice ||
+    maxPrice ||
+    minDiscount ||
+    maxDiscount ||
+    minRating ||
+    sortBy !== "relevance";
 
   return (
     <div className="space-y-6">
@@ -680,7 +736,9 @@ export default function Categories() {
         <div className="text-center py-12 bg-white rounded-lg shadow-sm">
           <AlertCircle className="w-12 h-12 text-gray-400 mx-auto mb-4" />
           <p className="text-gray-600 text-lg">No categories available.</p>
-          <p className="text-gray-400 text-sm mt-2">Try reseeding the backend and refresh.</p>
+          <p className="text-gray-400 text-sm mt-2">
+            Try reseeding the backend and refresh.
+          </p>
         </div>
       )}
 
@@ -698,7 +756,9 @@ export default function Categories() {
                 <input
                   type="text"
                   className={`flex-1 border rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
-                    validationErrors.categorySearch ? "border-red-500" : "border-gray-300"
+                    validationErrors.categorySearch
+                      ? "border-red-500"
+                      : "border-gray-300"
                   }`}
                   placeholder="Search categories by name..."
                   value={categorySearch}
@@ -714,7 +774,10 @@ export default function Categories() {
                   <button
                     onClick={() => {
                       setCategorySearch("");
-                      setValidationErrors((prev) => ({ ...prev, categorySearch: null }));
+                      setValidationErrors((prev) => ({
+                        ...prev,
+                        categorySearch: null,
+                      }));
                     }}
                     className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 font-medium"
                   >
@@ -744,7 +807,9 @@ export default function Categories() {
                       onChange={(val) => {
                         setAreaId(val);
                         if (val) {
-                          const selectedArea = areas.find((a) => a.id.toString() === val);
+                          const selectedArea = areas.find(
+                            (a) => a.id.toString() === val,
+                          );
                           if (selectedArea) {
                             setSearchAreaQuery(selectedArea.name);
                             setAreaQuery(selectedArea.name);
@@ -774,14 +839,19 @@ export default function Categories() {
                     <input
                       type="text"
                       className={`border-2 rounded-lg px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
-                        validationErrors.areaSearch ? "border-red-500" : "border-gray-300"
+                        validationErrors.areaSearch
+                          ? "border-red-500"
+                          : "border-gray-300"
                       }`}
                       placeholder="Or search area by name..."
                       value={searchAreaQuery}
                       onChange={(e) => {
                         const sanitized = sanitizeSearchInput(e.target.value);
                         setSearchAreaQuery(sanitized);
-                        setValidationErrors((prev) => ({ ...prev, areaSearch: null }));
+                        setValidationErrors((prev) => ({
+                          ...prev,
+                          areaSearch: null,
+                        }));
                       }}
                       onKeyPress={(e) => {
                         if (e.key === "Enter") {
@@ -814,8 +884,10 @@ export default function Categories() {
                 {areaId && (
                   <p className="text-sm text-green-600 mt-2 font-medium flex items-center gap-1">
                     <CheckCircle2 className="w-4 h-4" />
-                    Showing offers from: <span className="font-bold">
-                      {areas.find((a) => a.id.toString() === areaId)?.name || "Selected area"}
+                    Showing offers from:{" "}
+                    <span className="font-bold">
+                      {areas.find((a) => a.id.toString() === areaId)?.name ||
+                        "Selected area"}
                     </span>
                   </p>
                 )}
@@ -861,13 +933,21 @@ export default function Categories() {
                       value={minPrice}
                       onChange={(e) => {
                         const val = e.target.value;
-                        if (val === "" || (!isNaN(val) && parseFloat(val) >= 0)) {
+                        if (
+                          val === "" ||
+                          (!isNaN(val) && parseFloat(val) >= 0)
+                        ) {
                           setMinPrice(val);
-                          setValidationErrors((prev) => ({ ...prev, price: null }));
+                          setValidationErrors((prev) => ({
+                            ...prev,
+                            price: null,
+                          }));
                         }
                       }}
                       className={`w-full border rounded px-3 py-2 text-sm ${
-                        validationErrors.price ? "border-red-500" : "border-gray-300"
+                        validationErrors.price
+                          ? "border-red-500"
+                          : "border-gray-300"
                       }`}
                     />
                     <input
@@ -878,18 +958,28 @@ export default function Categories() {
                       value={maxPrice}
                       onChange={(e) => {
                         const val = e.target.value;
-                        if (val === "" || (!isNaN(val) && parseFloat(val) >= 0)) {
+                        if (
+                          val === "" ||
+                          (!isNaN(val) && parseFloat(val) >= 0)
+                        ) {
                           setMaxPrice(val);
-                          setValidationErrors((prev) => ({ ...prev, price: null }));
+                          setValidationErrors((prev) => ({
+                            ...prev,
+                            price: null,
+                          }));
                         }
                       }}
                       className={`w-full border rounded px-3 py-2 text-sm ${
-                        validationErrors.price ? "border-red-500" : "border-gray-300"
+                        validationErrors.price
+                          ? "border-red-500"
+                          : "border-gray-300"
                       }`}
                     />
                   </div>
                   {validationErrors.price && (
-                    <p className="text-red-600 text-xs mt-1">{validationErrors.price}</p>
+                    <p className="text-red-600 text-xs mt-1">
+                      {validationErrors.price}
+                    </p>
                   )}
                 </div>
 
@@ -909,13 +999,23 @@ export default function Categories() {
                       value={minDiscount}
                       onChange={(e) => {
                         const val = e.target.value;
-                        if (val === "" || (!isNaN(val) && parseFloat(val) >= 0 && parseFloat(val) <= 100)) {
+                        if (
+                          val === "" ||
+                          (!isNaN(val) &&
+                            parseFloat(val) >= 0 &&
+                            parseFloat(val) <= 100)
+                        ) {
                           setMinDiscount(val);
-                          setValidationErrors((prev) => ({ ...prev, discount: null }));
+                          setValidationErrors((prev) => ({
+                            ...prev,
+                            discount: null,
+                          }));
                         }
                       }}
                       className={`w-full border rounded px-3 py-2 text-sm ${
-                        validationErrors.discount ? "border-red-500" : "border-gray-300"
+                        validationErrors.discount
+                          ? "border-red-500"
+                          : "border-gray-300"
                       }`}
                     />
                     <input
@@ -927,18 +1027,30 @@ export default function Categories() {
                       value={maxDiscount}
                       onChange={(e) => {
                         const val = e.target.value;
-                        if (val === "" || (!isNaN(val) && parseFloat(val) >= 0 && parseFloat(val) <= 100)) {
+                        if (
+                          val === "" ||
+                          (!isNaN(val) &&
+                            parseFloat(val) >= 0 &&
+                            parseFloat(val) <= 100)
+                        ) {
                           setMaxDiscount(val);
-                          setValidationErrors((prev) => ({ ...prev, discount: null }));
+                          setValidationErrors((prev) => ({
+                            ...prev,
+                            discount: null,
+                          }));
                         }
                       }}
                       className={`w-full border rounded px-3 py-2 text-sm ${
-                        validationErrors.discount ? "border-red-500" : "border-gray-300"
+                        validationErrors.discount
+                          ? "border-red-500"
+                          : "border-gray-300"
                       }`}
                     />
                   </div>
                   {validationErrors.discount && (
-                    <p className="text-red-600 text-xs mt-1">{validationErrors.discount}</p>
+                    <p className="text-red-600 text-xs mt-1">
+                      {validationErrors.discount}
+                    </p>
                   )}
                 </div>
 
@@ -957,17 +1069,29 @@ export default function Categories() {
                     value={minRating}
                     onChange={(e) => {
                       const val = e.target.value;
-                      if (val === "" || (!isNaN(val) && parseFloat(val) >= 0 && parseFloat(val) <= 5)) {
+                      if (
+                        val === "" ||
+                        (!isNaN(val) &&
+                          parseFloat(val) >= 0 &&
+                          parseFloat(val) <= 5)
+                      ) {
                         setMinRating(val);
-                        setValidationErrors((prev) => ({ ...prev, rating: null }));
+                        setValidationErrors((prev) => ({
+                          ...prev,
+                          rating: null,
+                        }));
                       }
                     }}
                     className={`w-full border rounded px-3 py-2 text-sm ${
-                      validationErrors.rating ? "border-red-500" : "border-gray-300"
+                      validationErrors.rating
+                        ? "border-red-500"
+                        : "border-gray-300"
                     }`}
                   />
                   {validationErrors.rating && (
-                    <p className="text-red-600 text-xs mt-1">{validationErrors.rating}</p>
+                    <p className="text-red-600 text-xs mt-1">
+                      {validationErrors.rating}
+                    </p>
                   )}
                 </div>
 
@@ -1025,18 +1149,14 @@ export default function Categories() {
                 }`}
                 title={c.name}
               >
-                {c.banner_image_url && (
-                  <div className="h-24 w-full overflow-hidden">
-                    <img
-                      src={c.banner_image_url}
-                      alt={c.name}
-                      className="w-full h-full object-cover"
-                      onError={(e) => {
-                        e.target.src = "https://via.placeholder.com/400x300?text=Category";
-                      }}
-                    />
-                  </div>
-                )}
+                <div className="h-24 w-full overflow-hidden">
+                  <SafeImage
+                    src={getCategoryBanner(c)}
+                    alt={c.name}
+                    fallback={DEFAULT_IMAGES.category}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
                 <div
                   className={`p-3 text-center ${
                     selectedCategory?.id === c.id
@@ -1065,7 +1185,7 @@ export default function Categories() {
       {/* Selected Category Banner */}
       {selectedCategory && (
         <TrendingBanner
-          image={selectedCategory.banner_image_url}
+          image={getCategoryBanner(selectedCategory)}
           title={`${selectedCategory.name} - Best Offers${
             areaId
               ? ` in ${areas.find((a) => a.id.toString() === areaId)?.name || "Selected Area"}`
@@ -1074,11 +1194,12 @@ export default function Categories() {
           subtitle={
             areaId
               ? `${filteredOffers.length} offers available in ${
-                  areas.find((a) => a.id.toString() === areaId)?.name || "selected area"
+                  areas.find((a) => a.id.toString() === areaId)?.name ||
+                  "selected area"
                 }`
               : filteredOffers.length
-              ? `${filteredOffers.length} offers available`
-              : "Check back soon for hot offers"
+                ? `${filteredOffers.length} offers available`
+                : "Check back soon for hot offers"
           }
         />
       )}
@@ -1088,7 +1209,9 @@ export default function Categories() {
         <div className="bg-gradient-to-r from-yellow-50 to-orange-50 rounded-lg shadow-sm p-6 border-2 border-yellow-200">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h2 className="text-2xl font-bold text-gray-900">🔥 Top 3 Offers</h2>
+              <h2 className="text-2xl font-bold text-gray-900">
+                🔥 Top 3 Offers
+              </h2>
               <p className="text-gray-600 mt-1">
                 Best deals in {selectedCategory.name}
                 {areaId
@@ -1112,19 +1235,27 @@ export default function Categories() {
                   offer={o}
                   onLike={async () => {
                     if (stats.isOfferLiked(o.id)) {
-                      try { await api.delete(`/offers/${o.id}/like`); } catch {}
+                      try {
+                        await api.delete(`/offers/${o.id}/like`);
+                      } catch {}
                       stats.removeLikedOffer(o.id);
                     } else {
-                      try { await api.post(`/offers/${o.id}/like`); } catch {}
+                      try {
+                        await api.post(`/offers/${o.id}/like`);
+                      } catch {}
                       stats.addLikedOffer(o);
                     }
                   }}
                   onBookmark={async () => {
                     if (stats.isOfferBookmarked(o.id)) {
-                      try { await api.delete(`/offers/${o.id}/bookmark`); } catch {}
+                      try {
+                        await api.delete(`/offers/${o.id}/bookmark`);
+                      } catch {}
                       stats.removeBookmarkedOffer(o.id);
                     } else {
-                      try { await api.post(`/offers/${o.id}/bookmark`); } catch {}
+                      try {
+                        await api.post(`/offers/${o.id}/bookmark`);
+                      } catch {}
                       stats.addBookmarkedOffer(o);
                     }
                   }}
@@ -1144,13 +1275,16 @@ export default function Categories() {
               All Offers in {selectedCategory.name}
               {areaId && (
                 <span className="text-lg font-normal text-gray-600 ml-2">
-                  - {areas.find((a) => a.id.toString() === areaId)?.name || "Selected Area"}
+                  -{" "}
+                  {areas.find((a) => a.id.toString() === areaId)?.name ||
+                    "Selected Area"}
                 </span>
               )}
             </h2>
             {filteredOffers.length > 0 && (
               <span className="text-sm text-gray-600">
-                Showing {paginatedOffers.length} of {filteredOffers.length} offers
+                Showing {paginatedOffers.length} of {filteredOffers.length}{" "}
+                offers
               </span>
             )}
           </div>
@@ -1169,19 +1303,27 @@ export default function Categories() {
                     offer={o}
                     onLike={async () => {
                       if (stats.isOfferLiked(o.id)) {
-                        try { await api.delete(`/offers/${o.id}/like`); } catch {}
+                        try {
+                          await api.delete(`/offers/${o.id}/like`);
+                        } catch {}
                         stats.removeLikedOffer(o.id);
                       } else {
-                        try { await api.post(`/offers/${o.id}/like`); } catch {}
+                        try {
+                          await api.post(`/offers/${o.id}/like`);
+                        } catch {}
                         stats.addLikedOffer(o);
                       }
                     }}
                     onBookmark={async () => {
                       if (stats.isOfferBookmarked(o.id)) {
-                        try { await api.delete(`/offers/${o.id}/bookmark`); } catch {}
+                        try {
+                          await api.delete(`/offers/${o.id}/bookmark`);
+                        } catch {}
                         stats.removeBookmarkedOffer(o.id);
                       } else {
-                        try { await api.post(`/offers/${o.id}/bookmark`); } catch {}
+                        try {
+                          await api.post(`/offers/${o.id}/bookmark`);
+                        } catch {}
                         stats.addBookmarkedOffer(o);
                       }
                     }}
@@ -1220,13 +1362,22 @@ export default function Categories() {
                           {page}
                         </button>
                       );
-                    } else if (page === currentPage - 2 || page === currentPage + 2) {
-                      return <span key={page} className="px-2">...</span>;
+                    } else if (
+                      page === currentPage - 2 ||
+                      page === currentPage + 2
+                    ) {
+                      return (
+                        <span key={page} className="px-2">
+                          ...
+                        </span>
+                      );
                     }
                     return null;
                   })}
                   <button
-                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                    onClick={() =>
+                      setCurrentPage((p) => Math.min(totalPages, p + 1))
+                    }
                     disabled={currentPage === totalPages}
                     className="px-4 py-2 border border-gray-300 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
                   >
@@ -1239,7 +1390,8 @@ export default function Categories() {
             <div className="text-center py-12 bg-white rounded-lg shadow-sm">
               <AlertCircle className="w-12 h-12 text-gray-400 mx-auto mb-4" />
               <p className="text-gray-500 text-lg">
-                No offers available{hasActiveFilters ? " matching your filters" : ""}
+                No offers available
+                {hasActiveFilters ? " matching your filters" : ""}
                 {areaId ? " for the selected area" : ""}.
               </p>
               <p className="text-gray-400 text-sm mt-2">
